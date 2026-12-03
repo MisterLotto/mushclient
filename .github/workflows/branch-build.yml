@@ -1,10 +1,11 @@
-# Build-only workflow for testing feature branches on a fork.
-# No releases are created. Remove before opening a pull request upstream.
+# Build-only workflow for MisterLotto's fork: builds every pushed branch so
+# changes can be tested. No releases are created.
+# Fork-only: leave this file out of pull requests to nickgammon/mushclient.
 name: Branch test build
 
 on:
   push:
-    branches: [ utf8-full ]
+    branches: [ '**' ]
   workflow_dispatch:
 
 permissions:
