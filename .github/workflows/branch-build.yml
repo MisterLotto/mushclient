@@ -1,0 +1,47 @@
+# Build-only workflow for testing feature branches on a fork.
+# No releases are created. Remove before opening a pull request upstream.
+name: Branch test build
+
+on:
+  push:
+    branches: [ utf8-full ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Debug]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+
+    - name: Build solution
+      run: msbuild /m /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 /p:PreferredToolArchitecture=x86 /p:BuildProjectReferences=true /verbosity:minimal /p:PRE_RELEASE=PRE_RELEASE MUSHclient_2022.sln
+
+    - name: Upload Release artifacts
+      if: matrix.configuration == 'Release'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: MUSHclient_Release
+        path: |
+          WinRel/MUSHclient.exe
+          WinRel/MUSHclient.pdb
+
+    - name: Upload Debug artifacts
+      if: matrix.configuration == 'Debug'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: MUSHclient_Debug
+        path: |
+          WinDebug/MUSHclient.exe
+          WinDebug/MUSHclient.pdb
