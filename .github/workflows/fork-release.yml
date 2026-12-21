@@ -1,5 +1,6 @@
 # Release workflow for MisterLotto's fork: builds a proper (non "-pre")
 # Release EXE and publishes it as a GitHub Release on the fork.
+# The PDB is left out on purpose: test builds (branch-build.yml) keep it.
 # Fork-only: leave this file out of pull requests to nickgammon/mushclient.
 #
 # Make a release by pushing a tag like v5.07-utf8.1:
@@ -68,12 +69,10 @@ jobs:
         make_latest: true
         files: |
           WinRel/MUSHclient.exe
-          WinRel/MUSHclient.pdb
         body: |
           Personal build of MUSHclient with full UTF-8 support and fixes not yet in upstream.
 
           Replace `MUSHclient.exe` in your MUSHclient folder with the one below (close MUSHclient first).
-          Keep `MUSHclient.pdb` next to it: it lets crash dumps be traced to source lines.
 
           **Branch:** ${{ github.ref_name }}
           **Commit:** ${{ github.sha }}
