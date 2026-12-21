@@ -6,18 +6,16 @@
 # Make a release by pushing a tag like v5.07-utf8.1:
 #   git tag v5.07-utf8.1
 #   git push fork v5.07-utf8.1
-# or run it from the Actions tab, giving a new tag name.
+#
+# The release is made for the pushed tag as it stands (gh --verify-tag), so
+# GITHUB_TOKEN never has to create a ref: GitHub refuses that with a 403
+# when the target is not the newest commit.
 
 name: Fork release
 
 on:
   push:
     tags: [ 'v*-utf8.*' ]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'New tag for this release (e.g. v5.07-utf8.2); made at the chosen branch tip'
-        required: true
 
 permissions:
   contents: read
@@ -36,24 +34,6 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-    - name: Work out the tag
-      id: tag
-      shell: bash
-      env:
-        INPUT_TAG: ${{ inputs.tag }}
-      run: |
-        set -euo pipefail
-        if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-          tag="$INPUT_TAG"
-        else
-          tag="${GITHUB_REF_NAME}"
-        fi
-        if [[ ! "$tag" =~ ^v[0-9A-Za-z._-]+$ ]]; then
-          echo "Bad tag name: $tag" >&2
-          exit 1
-        fi
-        echo "name=$tag" >> "$GITHUB_OUTPUT"
-
     - name: Add MSBuild to PATH
       uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
 
@@ -61,19 +41,22 @@ jobs:
       run: msbuild /m /p:Configuration=Release /p:Platform=Win32 /p:PreferredToolArchitecture=x86 /p:BuildProjectReferences=true /verbosity:minimal MUSHclient_2022.sln
 
     - name: Publish GitHub Release
-      uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-      with:
-        tag_name: ${{ steps.tag.outputs.name }}
-        target_commitish: ${{ github.sha }}
-        name: MUSHclient ${{ steps.tag.outputs.name }}
-        make_latest: true
-        files: |
-          WinRel/MUSHclient.exe
-        body: |
-          Personal build of MUSHclient with full UTF-8 support and fixes not yet in upstream.
-
-          Replace `MUSHclient.exe` in your MUSHclient folder with the one below (close MUSHclient first).
-
-          **Branch:** ${{ github.ref_name }}
-          **Commit:** ${{ github.sha }}
-          **Workflow Run ID:** ${{ github.run_id }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.ref_name }}
+      run: |
+        set -euo pipefail
+        notes=$(printf '%s\n' \
+          "Personal build of MUSHclient with full UTF-8 support and fixes not yet in upstream." \
+          "" \
+          "Replace \`MUSHclient.exe\` in your MUSHclient folder with the one below (close MUSHclient first)." \
+          "" \
+          "**Commit:** ${GITHUB_SHA}" \
+          "**Workflow Run ID:** ${GITHUB_RUN_ID}")
+        gh release create "$TAG" WinRel/MUSHclient.exe \
+          --repo "$GITHUB_REPOSITORY" \
+          --verify-tag \
+          --latest \
+          --title "MUSHclient $TAG" \
+          --notes "$notes"
